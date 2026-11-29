@@ -98,30 +98,34 @@ Patient records, barriers, interventions and follow-up outcomes are connected th
 ![AI Barrier Identification](screenshots/ai-barrier-identification.png)
 
 
+## System Architecture
+
+```mermaid
 flowchart TD
-    A["Healthcare Staff"] --> B["PATHORA Interface<br/>Streamlit"]
-    
+    A["Healthcare Staff"] --> B["PATHORA Interface - Streamlit"]
+
     B --> C["Patient Registration"]
     B --> D["Patient Records"]
     B --> E["AI Barrier Identification"]
     B --> F["Case Management"]
     B --> G["Follow-Up Tracking"]
-    
+
     E --> H["Google Gemini API"]
     H --> I["Barrier Identification Results"]
-    I --> J["Recommendation Engine<br/>Explainable Rules"]
-    
-    J --> K["Human Review<br/>Approve / Reject"]
-    K --> L["Staff Assignment &<br/>Intervention Tracking"]
-    
+    I --> J["Recommendation Engine - Explainable Rules"]
+
+    J --> K["Human Review - Approve or Reject"]
+    K --> L["Staff Assignment and Intervention Tracking"]
+
     C --> M[("SQLite Database")]
     D --> M
     K --> M
     L --> M
     G --> M
-    
+
     M --> N["Analytics Dashboard"]
     M --> O["Audit Trail"]
+```
 
 ## 5. How PATHORA Works
 
