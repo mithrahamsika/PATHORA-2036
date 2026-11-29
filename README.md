@@ -89,7 +89,13 @@ Patient records, barriers, interventions and follow-up outcomes are connected th
 | Analytics Dashboard | Monitor operational progress and workflow metrics |
 | Care Pathway Monitoring | View the patient's coordination journey |
 | Audit Trail | Maintain a record of workflow activities |
+## Application Preview
 
+### PATHORA Dashboard
+![PATHORA Dashboard](screenshots/dashboard.png)
+
+### AI-Powered Barrier Identification
+![AI Barrier Identification](screenshots/ai-barrier-identification.png)
 ## 5. How PATHORA Works
 
 Patient Registration  
