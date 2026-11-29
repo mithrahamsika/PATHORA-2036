@@ -1,20 +1,127 @@
 
+
 import streamlit as st
 import pandas as pd
+from datetime import datetime
 
 from database import get_all_patients, get_all_barriers
 
+
+# --------------------------------------------------
+# PAGE CONFIGURATION
+# --------------------------------------------------
+
 st.set_page_config(
-    page_title="TRACE-Care Dashboard",
+    page_title="PATHORA | TRACE-Care",
     page_icon="🏥",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# Retrieve live database records
+
+# --------------------------------------------------
+# CUSTOM STYLING
+# --------------------------------------------------
+
+st.markdown("""
+<style>
+
+.stApp {
+    background-color: #F5F8FA;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+.main-title {
+    font-size: 34px;
+    font-weight: 800;
+    color: #176B68;
+    margin-bottom: 0px;
+}
+
+.subtitle {
+    color: #657786;
+    font-size: 15px;
+    margin-top: 5px;
+}
+
+.section-title {
+    color: #176B68;
+    font-size: 22px;
+    font-weight: 700;
+    margin-top: 15px;
+}
+
+.metric-card {
+    background-color: white;
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid #E4ECEF;
+    box-shadow: 0px 2px 8px rgba(0,0,0,0.04);
+    min-height: 125px;
+}
+
+.metric-label {
+    color: #657786;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.metric-value {
+    color: #176B68;
+    font-size: 31px;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+.metric-icon {
+    font-size: 22px;
+}
+
+.insight-card {
+    background-color: #EAF5F3;
+    border-left: 5px solid #269B91;
+    padding: 18px;
+    border-radius: 10px;
+    color: #234B49;
+}
+
+.alert-card {
+    background-color: #FFF5E8;
+    border-left: 5px solid #E6A23C;
+    padding: 16px;
+    border-radius: 10px;
+}
+
+div[data-testid="stMetric"] {
+    background-color: white;
+    padding: 15px;
+    border: 1px solid #E4ECEF;
+    border-radius: 12px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# --------------------------------------------------
+# RETRIEVE DATABASE RECORDS
+# --------------------------------------------------
+
 patients = get_all_patients()
 barriers = get_all_barriers()
 
-# Patient metrics
+patients = patients or []
+barriers = barriers or []
+
+
+# --------------------------------------------------
+# CALCULATE PATIENT METRICS
+# --------------------------------------------------
+
 total_patients = len(patients)
 
 completed_followups = sum(
@@ -25,11 +132,15 @@ pending_followups = total_patients - completed_followups
 
 completion_rate = (
     completed_followups / total_patients
-    if total_patients > 0 else 0
+    if total_patients else 0
 )
 
-# Barrier and intervention metrics
 total_barriers = len(barriers)
+
+
+# --------------------------------------------------
+# CALCULATE INTERVENTION METRICS
+# --------------------------------------------------
 
 approved_cases = sum(
     1 for b in barriers if b[7] == "Approve"
@@ -37,6 +148,10 @@ approved_cases = sum(
 
 pending_approvals = sum(
     1 for b in barriers if b[7] == "Pending"
+)
+
+rejected_cases = sum(
+    1 for b in barriers if b[7] == "Reject"
 )
 
 assigned_cases = sum(
@@ -47,92 +162,221 @@ completed_interventions = sum(
     1 for b in barriers if b[9] == "Completed"
 )
 
-# Dashboard heading
-st.title("🏥 TRACE-Care")
-st.subheader(
-    "Transparent Recovery & Action Coordination Engine for Care"
+unassigned_cases = sum(
+    1 for b in barriers if not b[8]
 )
+
+
+# --------------------------------------------------
+# HEADER
+# --------------------------------------------------
+
+st.markdown(
+    '<div class="main-title">PATHORA</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="subtitle">'
+    'AI-POWERED HEALTHCARE COORDINATION | TRACE-Care'
+    '</div>',
+    unsafe_allow_html=True
+)
+
+st.write("")
+
+st.title("Care Overview")
 
 st.write(
-    "A barrier-aware healthcare coordination platform "
-    "designed to support patients from screening to completed follow-up care."
+    "A connected view of patient barriers, care interventions "
+    "and follow-up progress."
 )
 
-st.markdown("---")
-
-st.header("📊 Care Pathway Dashboard")
-
-# Main metrics
-col1, col2, col3, col4 = st.columns(4)
-
-col1.metric(
-    "Total Patients",
-    total_patients
+st.caption(
+    f"Dashboard last refreshed: {datetime.now().strftime('%d %b %Y, %I:%M %p')}"
 )
 
-col2.metric(
-    "Follow-ups Not Completed",
-    pending_followups
+st.divider()
+
+
+# --------------------------------------------------
+# PATIENT OVERVIEW
+# --------------------------------------------------
+
+st.markdown(
+    '<div class="section-title">📊 Patient Care Overview</div>',
+    unsafe_allow_html=True
 )
 
-col3.metric(
-    "Barriers Identified",
-    total_barriers
+c1, c2, c3, c4 = st.columns(4)
+
+with c1:
+    st.metric(
+        "Total Patients",
+        total_patients
+    )
+
+with c2:
+    st.metric(
+        "Incomplete Follow-ups",
+        pending_followups
+    )
+
+with c3:
+    st.metric(
+        "Identified Barriers",
+        total_barriers
+    )
+
+with c4:
+    st.metric(
+        "Completed Follow-ups",
+        completed_followups
+    )
+
+st.write("")
+
+
+# --------------------------------------------------
+# CARE COMPLETION
+# --------------------------------------------------
+
+st.markdown(
+    '<div class="section-title">🎯 Care Completion Progress</div>',
+    unsafe_allow_html=True
 )
 
-col4.metric(
-    "Care Completed",
-    completed_followups
+progress_col, summary_col = st.columns([2, 1])
+
+with progress_col:
+
+    st.write(
+        f"**{completed_followups} out of {total_patients} "
+        "patients have completed follow-up care.**"
+    )
+
+    st.progress(completion_rate)
+
+    st.caption(
+        f"Overall care completion: {completion_rate * 100:.1f}%"
+    )
+
+with summary_col:
+
+    st.metric(
+        "Care Completion Rate",
+        f"{completion_rate * 100:.1f}%"
+    )
+
+    st.caption("Based on recorded patient follow-up status.")
+
+st.divider()
+
+
+# --------------------------------------------------
+# INTERVENTION WORKFLOW
+# --------------------------------------------------
+
+st.markdown(
+    '<div class="section-title">⚙️ Intervention Workflow</div>',
+    unsafe_allow_html=True
 )
 
-st.markdown("---")
+w1, w2, w3, w4 = st.columns(4)
 
-# Workflow metrics
-st.subheader("⚙️ Intervention Workflow")
+with w1:
+    st.metric("Approved", approved_cases)
 
-col1, col2, col3, col4 = st.columns(4)
+with w2:
+    st.metric("Awaiting Approval", pending_approvals)
 
-col1.metric(
-    "Approved Recommendations",
-    approved_cases
+with w3:
+    st.metric("Staff Assigned", assigned_cases)
+
+with w4:
+    st.metric("Interventions Completed", completed_interventions)
+
+st.write("")
+
+
+# --------------------------------------------------
+# WORKFLOW STATUS CHART
+# --------------------------------------------------
+
+chart_col, insight_col = st.columns([1.2, 1])
+
+with chart_col:
+
+    st.markdown("#### 📈 Intervention Status Distribution")
+
+    status_data = pd.DataFrame({
+        "Status": [
+            "Approved",
+            "Pending Approval",
+            "Rejected",
+            "Completed"
+        ],
+        "Cases": [
+            approved_cases,
+            pending_approvals,
+            rejected_cases,
+            completed_interventions
+        ]
+    })
+
+    st.bar_chart(
+        status_data.set_index("Status"),
+        use_container_width=True
+    )
+
+with insight_col:
+
+    st.markdown("#### 🧠 Care Intelligence Snapshot")
+
+    if pending_approvals > 0:
+        st.warning(
+            f"{pending_approvals} recommendation(s) "
+            "are awaiting staff approval."
+        )
+
+    if unassigned_cases > 0:
+        st.info(
+            f"{unassigned_cases} barrier case(s) "
+            "have not yet been assigned to staff."
+        )
+
+    if pending_followups > 0:
+        st.warning(
+            f"{pending_followups} patient(s) "
+            "still have incomplete follow-up care."
+        )
+
+    if (
+        pending_approvals == 0
+        and unassigned_cases == 0
+        and pending_followups == 0
+    ):
+        st.success(
+            "No outstanding workflow items detected "
+            "from the current dashboard records."
+        )
+
+    st.caption(
+        "These are automated operational observations "
+        "based on database records, not clinical AI decisions."
+    )
+
+st.divider()
+
+
+# --------------------------------------------------
+# PATIENT RECORDS
+# --------------------------------------------------
+
+st.markdown(
+    '<div class="section-title">👥 Patient Records</div>',
+    unsafe_allow_html=True
 )
-
-col2.metric(
-    "Pending Approvals",
-    pending_approvals
-)
-
-col3.metric(
-    "Staff-Assigned Cases",
-    assigned_cases
-)
-
-col4.metric(
-    "Completed Interventions",
-    completed_interventions
-)
-
-st.markdown("---")
-
-# Care completion progress
-st.subheader("🎯 Patient Care Completion")
-
-st.write(
-    f"**{completed_followups} out of {total_patients} patients "
-    "have completed follow-up care.**"
-)
-
-st.progress(completion_rate)
-
-st.metric(
-    "Care Completion Rate",
-    f"{completion_rate * 100:.1f}%"
-)
-
-st.markdown("---")
-
-# Patient records preview
-st.subheader("👥 Recent Patient Records")
 
 if patients:
 
@@ -149,19 +393,43 @@ if patients:
 
     patient_df = pd.DataFrame(patient_data)
 
+    search_patient = st.text_input(
+        "🔍 Search patients",
+        placeholder="Enter patient ID or name..."
+    )
+
+    if search_patient:
+        patient_df = patient_df[
+            patient_df.apply(
+                lambda row: search_patient.lower() in
+                " ".join(row.astype(str)).lower(),
+                axis=1
+            )
+        ]
+
     st.dataframe(
-        patient_df.head(5),
+        patient_df,
         use_container_width=True,
         hide_index=True
     )
 
+    if patient_df.empty:
+        st.info("No matching patient records found.")
+
 else:
     st.info("No patients registered yet.")
 
-st.markdown("---")
+st.divider()
 
-# Barrier records preview
-st.subheader("🔍 Recent Barrier Cases")
+
+# --------------------------------------------------
+# BARRIER CASE MONITORING
+# --------------------------------------------------
+
+st.markdown(
+    '<div class="section-title">🔍 Barrier Case Monitoring</div>',
+    unsafe_allow_html=True
+)
 
 if barriers:
 
@@ -179,18 +447,46 @@ if barriers:
 
     barrier_df = pd.DataFrame(barrier_data)
 
+    approval_filter = st.selectbox(
+        "Filter by approval status",
+        [
+            "All",
+            "Pending",
+            "Approve",
+            "Reject"
+        ]
+    )
+
+    if approval_filter != "All":
+        barrier_df = barrier_df[
+            barrier_df["Approval Status"] == approval_filter
+        ]
+
     st.dataframe(
-        barrier_df.head(5),
+        barrier_df,
         use_container_width=True,
         hide_index=True
     )
 
+    if barrier_df.empty:
+        st.info("No barrier cases match this filter.")
+
 else:
     st.info("No barriers identified yet.")
 
-st.markdown("---")
+st.divider()
+
+
+# --------------------------------------------------
+# FOOTER
+# --------------------------------------------------
 
 st.caption(
-    "TRACE-Care | PATHORA | Healthcare Follow-up Coordination Prototype"
+    "PATHORA | TRACE-Care | Healthcare Follow-up "
+    "Coordination Prototype | 2026"
 )
 
+st.caption(
+    "Demonstration prototype using recorded data. "
+    "Not intended for independent clinical decision-making."
+)
