@@ -1,3 +1,8 @@
+<div align="center">
+  <img src="PATHORA_Official_Logo.png" alt="PATHORA Official Logo" width="350">
+</div>
+
+---
 # PATHORA
 ### AI-Powered Healthcare Coordination Platform
 
