@@ -1,2 +1,3 @@
-﻿streamlit==1.66.1
+streamlit==1.66.1
 pandas
+google-genai==3.6.1
